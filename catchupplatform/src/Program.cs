@@ -13,8 +13,9 @@ using Microsoft.EntityFrameworkCore;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddRouting(options => options.LowercaseUrls = true);
-
-builder.Services.AddControllers(options => options.Conventions.Add(new KebabCaseRouteNamingConvention()));
+builder.Services.AddLocalization();
+builder.Services.AddControllers(options => options.Conventions.Add(new KebabCaseRouteNamingConvention()))
+    .AddDataAnnotationsLocalization();
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options => options.EnableAnnotations());
@@ -72,6 +73,17 @@ else if (builder.Environment.IsProduction())
             app.UseSwagger();
             app.UseSwaggerUI();
             
+
+
+// Localization Configuration
+            var supportedCultures = new[] { "en", "en-US", "es", "es-PE" };
+            var localizationOptions = new RequestLocalizationOptions()
+                .SetDefaultCulture(supportedCultures[3])
+                .AddSupportedCultures(supportedCultures)
+                .AddSupportedUICultures(supportedCultures);
+            localizationOptions.ApplyCurrentCultureToResponseHeaders = true;
+            app.UseRequestLocalization(localizationOptions);
+
             app.UseHttpsRedirection();
             
             app.UseAuthorization(); 

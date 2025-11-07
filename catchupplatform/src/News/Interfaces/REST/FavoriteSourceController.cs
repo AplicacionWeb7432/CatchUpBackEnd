@@ -6,6 +6,8 @@ using catchupplatform.News.Interfaces.REST.Resources;
 using Microsoft.AspNetCore.Mvc;
 using Swashbuckle.AspNetCore.Annotations;
 using catchupplatform.News.Interfaces.REST.Transform;
+using Microsoft.Extensions.Localization;
+using catchupplatform.Resources;
 
 namespace catchupplatform.News.Interfaces.REST;
 
@@ -15,7 +17,8 @@ namespace catchupplatform.News.Interfaces.REST;
 [Tags("Favorite Sources")]
 public class FavoriteSourceController(
     IFavoriteSourceCommandService favoriteSourceCommandService,
-    IFavoriteSourceQueryService favoriteSourceQueryService
+    IFavoriteSourceQueryService favoriteSourceQueryService,
+    IStringLocalizer<SharedResource> localizer
     ) : ControllerBase
 {
     [HttpPost]
@@ -28,10 +31,22 @@ public class FavoriteSourceController(
     public async Task<ActionResult> CreateFavoriteSource([FromBody] CreateFavoriteSourceResource resource)
     {
         var createFavoriteSourceCommand = CreateFavoriteSourceCommandFromResourceAssembler.ToCommandFromResource(resource);
-        var result = await favoriteSourceCommandService.Handle(createFavoriteSourceCommand);
-        if (result is null) return BadRequest();
-        
-        return CreatedAtAction("CreateFavoriteSource", new { id = result.Id }, FavoriteSourceResourceFromEntityAssembler.ToResourceFromEntity(result));
+
+        try
+        {
+
+
+            var result = await favoriteSourceCommandService.Handle(createFavoriteSourceCommand);
+
+            if (result is null) return Conflict(localizer["NewsFavoriteSourceDuplicated"].Value);
+
+            return CreatedAtAction("CreateFavoriteSource", new { id = result.Id },
+                FavoriteSourceResourceFromEntityAssembler.ToResourceFromEntity(result));
+        }
+        catch (Exception ex) when (ex.Message.Contains("already exists"))
+        {
+            return Conflict(localizer["NewsFavoriteSourceDuplicated"].Value);
+        }
     }
 
     private async Task<ActionResult> GetAllFavotiteSourcesByNewsApiKey(string newsApiKey)
